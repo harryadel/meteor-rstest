@@ -1,0 +1,25 @@
+{
+  "name": "meteor-rstest-full-app-fixture",
+  "private": true,
+  "scripts": {
+    "start": "meteor run"
+  },
+  "meteor": {
+    "mainModule": {
+      "client": "client/main.js",
+      "server": "server/main.js"
+    },
+    "testModule": "tests/index.js"
+  },
+  "devDependencies": {
+    "@meteorjs/rspack": "^1.0.0",
+    "@rsdoctor/rspack-plugin": "^1.2.3",
+    "@rspack/cli": "^1.7.1",
+    "@rspack/core": "^1.7.1"
+  },
+  "dependencies": {
+    "@babel/runtime": "^7.28.4",
+    "meteor-node-stubs": "^1.2.14",
+    "@swc/helpers": "^0.5.17"
+  }
+}

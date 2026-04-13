@@ -1,0 +1,45 @@
+{
+  "name": "meteor-rstest",
+  "version": "0.1.0",
+  "description": "Rstest-first helpers for Meteor app, full-app, and package testing",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./config": {
+      "types": "./dist/config.d.ts",
+      "default": "./dist/config.js"
+    },
+    "./browser": {
+      "types": "./dist/browser/index.d.ts",
+      "default": "./dist/browser/index.js"
+    },
+    "./runtime/manifest": {
+      "types": "./dist/runtime/manifest.d.ts",
+      "default": "./dist/runtime/manifest.js"
+    },
+    "./reporters/normalize": {
+      "types": "./dist/reporters/normalize.d.ts",
+      "default": "./dist/reporters/normalize.js"
+    },
+    "./server/run-project": {
+      "types": "./dist/server/run-project.d.ts",
+      "default": "./dist/server/run-project.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@rstest/browser": "^0.9.7",
+    "@rstest/core": "^0.9.7",
+    "playwright": "^1.59.1"
+  }
+}
+

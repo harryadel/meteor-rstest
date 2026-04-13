@@ -1,0 +1,38 @@
+name: Test suite
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        meteorRelease:
+          - '3.4'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: meteorengineer/setup-meteor@v2
+        with:
+          meteor-release: ${{ matrix.meteorRelease }}
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Install Playwright browser
+        run: npx playwright install chromium
+
+      - name: Build helper package
+        run: npm run build
+
+      - name: Validate
+        run: npm run test:ci

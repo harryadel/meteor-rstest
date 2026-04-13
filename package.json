@@ -1,0 +1,23 @@
+{
+  "name": "meteor-rstest-monorepo",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspace meteor-rstest",
+    "typecheck": "npm run typecheck --workspace meteor-rstest",
+    "lint": "biome check .",
+    "test:app": "node ./scripts/setup-fixtures.mjs && node ./scripts/test-app.mjs",
+    "test:client": "node ./scripts/setup-fixtures.mjs && node ./scripts/test-app.mjs --client-only",
+    "test:full-app": "node ./scripts/setup-fixtures.mjs && node ./scripts/test-full-app.mjs",
+    "test:package": "node ./scripts/setup-fixtures.mjs && node ./scripts/test-package.mjs",
+    "test:ci": "npm run build && npm run typecheck && node ./scripts/setup-fixtures.mjs && npm run test:app && npm run test:full-app && npm run test:package"
+  },
+  "devDependencies": {
+    "@types/node": "^24.5.2",
+    "@biomejs/biome": "^1.9.4",
+    "typescript": "^5.9.3"
+  }
+}
