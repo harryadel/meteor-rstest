@@ -29,7 +29,7 @@ export async function bootMeteorPageHarness(
   rootUrl: string,
   options: MeteorPageHarnessOptions = {},
 ) {
-  await page.goto(rootUrl, { waitUntil: 'domcontentloaded' });
+  await page.goto(rootUrl, { waitUntil: 'commit' });
   await page.waitForSelector(options.readySelector ?? DEFAULT_READY_SELECTOR);
   await page.waitForFunction((windowKey) => Boolean((window as any)[windowKey]), getWindowKey(options));
 }

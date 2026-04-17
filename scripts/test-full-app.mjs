@@ -6,7 +6,6 @@ const root = path.resolve(new URL('..', import.meta.url).pathname);
 const fixture = path.join(root, 'fixtures/meteor-app-full');
 const cliPath = path.join(root, 'packages', 'meteor-rstest', 'dist', 'cli.js');
 const meteorBinary = process.env.METEOR_BIN || path.join(process.env.HOME, '.meteor', 'meteor');
-const settingsPath = path.join('tests', 'settings', 'test.settings.json');
 
 function runProcess(command, args, expectedCode, extraEnv) {
   return new Promise((resolve, reject) => {
@@ -42,10 +41,10 @@ const cliArgs = [
   'full-app',
   '--app-root',
   fixture,
+  '--client-bootstrap',
+  'client/main.js',
   '--port',
   '3000',
-  '--settings',
-  settingsPath,
   '--meteor-bin',
   meteorBinary,
   '--wait-timeout-ms',

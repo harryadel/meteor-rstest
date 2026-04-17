@@ -50,6 +50,33 @@ function buildReadyHtml(readyTestId: string) {
   return `<main data-testid="${readyTestId}">meteor-rstest-ready</main>`;
 }
 
+function ensureReadyMarker(readyHtml: string) {
+  const markerId = 'meteor-rstest-ready-marker';
+  const existing = document.getElementById(markerId);
+
+  if (existing) {
+    existing.remove();
+  }
+
+  const wrapper = document.createElement('div');
+  wrapper.id = markerId;
+  wrapper.dataset.rstestMarker = 'true';
+  wrapper.innerHTML = readyHtml;
+
+  if (document.body) {
+    document.body.appendChild(wrapper);
+    return;
+  }
+
+  document.addEventListener(
+    'DOMContentLoaded',
+    () => {
+      document.body.appendChild(wrapper);
+    },
+    { once: true },
+  );
+}
+
 function getCurrentUserDocument() {
   return typeof Meteor.user === 'function' ? Meteor.user() : null;
 }
@@ -71,7 +98,7 @@ export function installMeteorRstestClientHarness(
   const subscriptions = new Map<string, any>();
   let nextSubscriptionId = 1;
 
-  document.body.innerHTML = options.readyHtml ?? buildReadyHtml(readyTestId);
+  ensureReadyMarker(options.readyHtml ?? buildReadyHtml(readyTestId));
 
   const harness = {
     async call(methodName: string, ...args: any[]) {
@@ -131,11 +158,13 @@ export function installMeteorRstestClientHarness(
             return;
           }
 
-          const user = getCurrentUserDocument();
-          resolve({
-            userId: getCurrentUserId(),
-            group: user?.group || null,
-          });
+          Meteor.setTimeout(() => {
+            const user = getCurrentUserDocument();
+            resolve({
+              userId: getCurrentUserId(),
+              group: user?.group || null,
+            });
+          }, 250);
         });
       });
     },

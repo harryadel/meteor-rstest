@@ -17,7 +17,7 @@ function runMeteor(expectedCode, extraEnv) {
           ...process.env,
           PORT: '3100',
           ROOT_URL: 'http://127.0.0.1:3100/',
-          METEOR_PACKAGE_DIRS: path.join(root, 'atmosphere'),
+          METEOR_PACKAGE_DIRS: path.join(root, 'packages', 'meteor-rstest', 'atmosphere'),
           COMMUNITYPACKAGES_RSTEST_REPO_ROOT: root,
           RSTEST_APP_ROOT: fixture,
           RSTEST_MODE: 'server',

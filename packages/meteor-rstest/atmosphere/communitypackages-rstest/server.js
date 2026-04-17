@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 
@@ -5,17 +6,19 @@ import { Meteor } from 'meteor/meteor';
 
 import setArgs from './runtimeArgs';
 
-function wait(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-function resolveRepoRoot() {
-  return process.env.COMMUNITYPACKAGES_RSTEST_REPO_ROOT ||
+function resolvePackageRoot() {
+  return process.env.METEOR_RSTEST_PACKAGE_ROOT ||
+    process.env.COMMUNITYPACKAGES_RSTEST_REPO_ROOT ||
     path.resolve(process.cwd(), '..', '..');
 }
 
 function resolveRstestBinary() {
-  return path.join(resolveRepoRoot(), 'node_modules', '.bin', 'rstest');
+  const candidates = [
+    path.join(process.env.RSTEST_APP_ROOT || process.cwd(), 'node_modules', '.bin', 'rstest'),
+    path.join(resolvePackageRoot(), 'node_modules', '.bin', 'rstest'),
+  ];
+
+  return candidates.find((candidate) => fs.existsSync(candidate)) || candidates[candidates.length - 1];
 }
 
 function buildArgs(project, include, namePattern) {
@@ -64,7 +67,7 @@ function runFullAppProject(runtimeArgs) {
   return new Promise((resolve, reject) => {
     const child = spawn(
       process.execPath,
-      [path.join(resolveRepoRoot(), 'scripts', 'run-full-app-suite.mjs')],
+      [path.join(resolvePackageRoot(), 'dist', 'full-app', 'worker.js')],
       {
         cwd: process.env.RSTEST_APP_ROOT || process.cwd(),
         env: {
@@ -86,6 +89,23 @@ function runFullAppProject(runtimeArgs) {
 async function start() {
   const runtimeArgs = setArgs();
   const { runnerOptions, manifest } = runtimeArgs;
+
+  if (runnerOptions.fullApp) {
+    console.log('\n--- RUNNING RSTEST FULL APP PROJECT ---\n');
+
+    Meteor.defer(async () => {
+      const failures = runnerOptions.runClient
+        ? await runFullAppProject(runtimeArgs)
+        : 0;
+
+      if (!manifest.watch) {
+        process.exit(failures > 0 ? 1 : 0);
+      }
+    });
+
+    return;
+  }
+
   let failures = 0;
 
   if (runnerOptions.runServer) {
@@ -94,18 +114,14 @@ async function start() {
   }
 
   if (runnerOptions.runClient) {
-    console.log(
-      `\n--- RUNNING RSTEST ${runnerOptions.fullApp ? 'FULL APP' : 'CLIENT'} PROJECT ---\n`,
+    console.log('\n--- RUNNING RSTEST CLIENT PROJECT ---\n');
+    failures += await runProject(
+      'meteor-client',
+      runtimeArgs,
+      {
+        RSTEST_RUNTIME_MODE: manifest.mode,
+      },
     );
-    failures += runnerOptions.fullApp
-      ? await runFullAppProject(runtimeArgs)
-      : await runProject(
-          'meteor-client',
-          runtimeArgs,
-          {
-            RSTEST_RUNTIME_MODE: manifest.mode,
-          },
-        );
   }
 
   if (!manifest.watch) {

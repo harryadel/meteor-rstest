@@ -95,6 +95,8 @@ export async function runFullAppSuite(options: RunFullAppSuiteOptions = {}) {
 
   for (const file of testFiles) {
     const page = await browser.newPage();
+    page.setDefaultNavigationTimeout(waitTimeoutMs);
+    page.setDefaultTimeout(waitTimeoutMs);
     const module = await import(pathToFileURL(file).href);
     const label = normalizePattern(path.relative(cwd, file));
 

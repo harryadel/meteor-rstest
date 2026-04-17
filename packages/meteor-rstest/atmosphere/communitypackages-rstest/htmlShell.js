@@ -10,4 +10,3 @@ export default function ensureHtmlShell() {
 
   return shell;
 }
-

@@ -8,8 +8,7 @@
     "mainModule": {
       "client": "client/main.js",
       "server": "server/main.js"
-    },
-    "testModule": "tests/index.js"
+    }
   },
   "devDependencies": {
     "@meteorjs/rspack": "^1.0.0",

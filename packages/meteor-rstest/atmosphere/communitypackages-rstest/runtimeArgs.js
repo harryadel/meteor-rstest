@@ -18,6 +18,7 @@ export default function setArgs() {
     METEOR_AUTO_RESTART,
     MOCHA_GREP,
     RSTEST_BROWSER,
+    RSTEST_CLIENT_BOOTSTRAP_MODULE,
     RSTEST_FULL_APP,
     RSTEST_INCLUDE,
     RSTEST_JSON_OUTPUT,
@@ -47,6 +48,9 @@ export default function setArgs() {
         junit: RSTEST_JUNIT_OUTPUT,
         json: RSTEST_JSON_OUTPUT,
       },
+      bootstrap: {
+        clientModule: RSTEST_CLIENT_BOOTSTRAP_MODULE || null,
+      },
     },
     runnerOptions: {
       runClient: RSTEST_RUN_CLIENT !== '0' && RSTEST_RUN_CLIENT !== 'false',
@@ -60,4 +64,3 @@ export default function setArgs() {
 
   return runtimeArgs;
 }
-

@@ -1,6 +1,6 @@
 {
   "name": "meteor-rstest",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Rstest-first helpers for Meteor app, full-app, and package testing",
   "type": "module",
   "bin": {
@@ -41,7 +41,8 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "atmosphere/communitypackages-rstest"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",

@@ -1,18 +1,20 @@
 #!/usr/bin/env node
 
-import { once } from 'node:events';
+import fs from 'node:fs';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 
-import { runFullAppSuite } from './full-app/runner.js';
+import { prepareTemporaryApp } from './full-app/temp-app.js';
 
 interface FullAppCliOptions {
   appRoot?: string;
+  clientBootstrapModule?: string;
   include: string[];
   meteorArgs: string[];
   meteorBinary?: string;
   port?: string;
   rootUrl?: string;
+  serverBootstrapModule?: string;
   settings?: string;
   waitTimeoutMs?: number;
 }
@@ -25,6 +27,8 @@ Usage:
 
 Options:
   --app-root <path>        Meteor app root directory (default: current directory)
+  --client-bootstrap <id>  Client module to import before starting the full-app harness
+  --server-bootstrap <id>  Server module to import before starting the full-app harness
   --port <port>            Meteor app port (default: 3100)
   --root-url <url>         Root URL to wait on and test against
   --settings <path>        Path to a Meteor settings file
@@ -64,6 +68,24 @@ function getWaitTimeoutMs(options: FullAppCliOptions) {
   return 45_000;
 }
 
+function resolvePackageRoot() {
+  return path.resolve(new URL('..', import.meta.url).pathname);
+}
+
+function mergeMeteorPackageDirs(packageRoot: string) {
+  const bundledPackageDir = path.join(packageRoot, 'atmosphere');
+  const existing = (process.env.METEOR_PACKAGE_DIRS || '')
+    .split(path.delimiter)
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+
+  if (!fs.existsSync(bundledPackageDir)) {
+    throw new Error(`Bundled Meteor package directory not found at ${bundledPackageDir}`);
+  }
+
+  return [...new Set([bundledPackageDir, ...existing])].join(path.delimiter);
+}
+
 function parseArgs(argv: string[]) {
   const args = [...argv];
   const command = args.shift();
@@ -96,6 +118,12 @@ function parseArgs(argv: string[]) {
     switch (flag) {
       case '--app-root':
         options.appRoot = consumeValue(args, flag);
+        break;
+      case '--client-bootstrap':
+        options.clientBootstrapModule = consumeValue(args, flag);
+        break;
+      case '--server-bootstrap':
+        options.serverBootstrapModule = consumeValue(args, flag);
         break;
       case '--include':
         options.include.push(consumeValue(args, flag));
@@ -133,58 +161,56 @@ async function runFullAppCommand(options: FullAppCliOptions) {
   const rootUrl = options.rootUrl ?? process.env.ROOT_URL ?? `http://127.0.0.1:${port}/`;
   const settings = options.settings ? path.resolve(cwd, options.settings) : null;
   const waitTimeoutMs = getWaitTimeoutMs(options);
+  const packageRoot = resolvePackageRoot();
   const meteorBinary =
     options.meteorBinary ??
     process.env.METEOR_BIN ??
     path.join(process.env.HOME || '', '.meteor', 'meteor');
+  const preparedApp = prepareTemporaryApp({
+    appRoot: cwd,
+    clientBootstrapModule: options.clientBootstrapModule,
+    serverBootstrapModule: options.serverBootstrapModule,
+  });
+  const meteorAppRoot = preparedApp?.meteorAppRoot ?? cwd;
 
-  const meteorArgs = ['run', '--port', port];
+  const meteorArgs = ['test', '--full-app', '--driver-package', 'communitypackages:rstest', '--port', port, '--once'];
   if (settings) {
     meteorArgs.push('--settings', settings);
   }
   meteorArgs.push(...options.meteorArgs);
 
-  const meteorChild = spawn(meteorBinary, meteorArgs, {
-    cwd,
-    env: {
-      ...process.env,
-      PORT: port,
-      ROOT_URL: rootUrl,
-    },
-    stdio: 'inherit',
-  });
+  const includePatterns = options.include.join(',');
 
-  let requestedShutdown = false;
-  let meteorExited = false;
-  let meteorExitCode = 0;
-
-  meteorChild.on('exit', (code) => {
-    meteorExited = true;
-    meteorExitCode = code ?? 1;
-  });
-
-  let runnerExitCode = 1;
-
-  try {
-    runnerExitCode = await runFullAppSuite({
-      cwd,
-      include: options.include,
-      rootUrl,
-      waitTimeoutMs,
+  return await new Promise<number>((resolve, reject) => {
+    const meteorChild = spawn(meteorBinary, meteorArgs, {
+      cwd: meteorAppRoot,
+      env: {
+        ...process.env,
+        COMMUNITYPACKAGES_RSTEST_REPO_ROOT: packageRoot,
+        METEOR_PACKAGE_DIRS: mergeMeteorPackageDirs(packageRoot),
+        METEOR_RSTEST_PACKAGE_ROOT: packageRoot,
+        PORT: port,
+        ROOT_URL: rootUrl,
+        RSTEST_APP_ROOT: cwd,
+        RSTEST_APP_WAIT_MS: String(waitTimeoutMs),
+        RSTEST_FULL_APP: '1',
+        RSTEST_INCLUDE: includePatterns,
+        RSTEST_MODE: 'full-app',
+        RSTEST_RUN_CLIENT: '1',
+        RSTEST_RUN_SERVER: '0',
+      },
+      stdio: 'inherit',
     });
-  } finally {
-    if (!meteorExited) {
-      requestedShutdown = true;
-      meteorChild.kill('SIGINT');
-      await once(meteorChild, 'exit');
-    }
-  }
 
-  if (meteorExited && !requestedShutdown && meteorExitCode !== 0) {
-    return meteorExitCode;
-  }
-
-  return runnerExitCode;
+    meteorChild.on('error', (error) => {
+      preparedApp?.cleanup();
+      reject(error);
+    });
+    meteorChild.on('exit', (code) => {
+      preparedApp?.cleanup();
+      resolve(code ?? 1);
+    });
+  });
 }
 
 async function main() {
