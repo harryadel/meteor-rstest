@@ -4,17 +4,13 @@ import fs from 'node:fs';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 
-import { prepareTemporaryApp } from './full-app/temp-app.js';
-
 interface FullAppCliOptions {
   appRoot?: string;
-  clientBootstrapModule?: string;
   include: string[];
   meteorArgs: string[];
   meteorBinary?: string;
   port?: string;
   rootUrl?: string;
-  serverBootstrapModule?: string;
   settings?: string;
   waitTimeoutMs?: number;
 }
@@ -27,8 +23,6 @@ Usage:
 
 Options:
   --app-root <path>        Meteor app root directory (default: current directory)
-  --client-bootstrap <id>  Client module to import before starting the full-app harness
-  --server-bootstrap <id>  Server module to import before starting the full-app harness
   --port <port>            Meteor app port (default: 3100)
   --root-url <url>         Root URL to wait on and test against
   --settings <path>        Path to a Meteor settings file
@@ -119,12 +113,6 @@ function parseArgs(argv: string[]) {
       case '--app-root':
         options.appRoot = consumeValue(args, flag);
         break;
-      case '--client-bootstrap':
-        options.clientBootstrapModule = consumeValue(args, flag);
-        break;
-      case '--server-bootstrap':
-        options.serverBootstrapModule = consumeValue(args, flag);
-        break;
       case '--include':
         options.include.push(consumeValue(args, flag));
         break;
@@ -166,12 +154,6 @@ async function runFullAppCommand(options: FullAppCliOptions) {
     options.meteorBinary ??
     process.env.METEOR_BIN ??
     path.join(process.env.HOME || '', '.meteor', 'meteor');
-  const preparedApp = prepareTemporaryApp({
-    appRoot: cwd,
-    clientBootstrapModule: options.clientBootstrapModule,
-    serverBootstrapModule: options.serverBootstrapModule,
-  });
-  const meteorAppRoot = preparedApp?.meteorAppRoot ?? cwd;
 
   const meteorArgs = ['test', '--full-app', '--driver-package', 'communitypackages:rstest', '--port', port, '--once'];
   if (settings) {
@@ -183,7 +165,7 @@ async function runFullAppCommand(options: FullAppCliOptions) {
 
   return await new Promise<number>((resolve, reject) => {
     const meteorChild = spawn(meteorBinary, meteorArgs, {
-      cwd: meteorAppRoot,
+      cwd,
       env: {
         ...process.env,
         COMMUNITYPACKAGES_RSTEST_REPO_ROOT: packageRoot,
@@ -202,14 +184,8 @@ async function runFullAppCommand(options: FullAppCliOptions) {
       stdio: 'inherit',
     });
 
-    meteorChild.on('error', (error) => {
-      preparedApp?.cleanup();
-      reject(error);
-    });
-    meteorChild.on('exit', (code) => {
-      preparedApp?.cleanup();
-      resolve(code ?? 1);
-    });
+    meteorChild.on('error', reject);
+    meteorChild.on('exit', (code) => resolve(code ?? 1));
   });
 }
 

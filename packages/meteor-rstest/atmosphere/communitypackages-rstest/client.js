@@ -39,21 +39,22 @@ function getCollection(name) {
   return Meteor.connection?._mongo_livedata_collections?.[name] || null;
 }
 
-function ensureReadyMarker(readyHtml) {
+function syncReadyMarker(readyHtml) {
   const markerId = 'meteor-rstest-ready-marker';
   const existing = document.getElementById(markerId);
+  const wrapper = existing || document.createElement('div');
 
-  if (existing) {
-    existing.remove();
-  }
-
-  const wrapper = document.createElement('div');
   wrapper.id = markerId;
   wrapper.dataset.rstestMarker = 'true';
-  wrapper.innerHTML = readyHtml;
+  if (wrapper.innerHTML !== readyHtml) {
+    wrapper.innerHTML = readyHtml;
+  }
 
   if (document.body) {
-    document.body.appendChild(wrapper);
+    if (wrapper.parentElement !== document.body) {
+      document.body.appendChild(wrapper);
+    }
+
     return;
   }
 
@@ -64,6 +65,25 @@ function ensureReadyMarker(readyHtml) {
     },
     { once: true },
   );
+}
+
+function ensureReadyMarker(readyHtml) {
+  syncReadyMarker(readyHtml);
+
+  if (window.__meteorRstestReadyMarkerObserver) {
+    return;
+  }
+
+  const observer = new MutationObserver(() => {
+    syncReadyMarker(readyHtml);
+  });
+
+  observer.observe(document.documentElement, {
+    childList: true,
+    subtree: true,
+  });
+
+  window.__meteorRstestReadyMarkerObserver = observer;
 }
 
 function getCurrentUserDocument() {

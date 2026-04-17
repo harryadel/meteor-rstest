@@ -50,21 +50,22 @@ function buildReadyHtml(readyTestId: string) {
   return `<main data-testid="${readyTestId}">meteor-rstest-ready</main>`;
 }
 
-function ensureReadyMarker(readyHtml: string) {
+function syncReadyMarker(readyHtml: string) {
   const markerId = 'meteor-rstest-ready-marker';
   const existing = document.getElementById(markerId);
+  const wrapper = existing ?? document.createElement('div');
 
-  if (existing) {
-    existing.remove();
-  }
-
-  const wrapper = document.createElement('div');
   wrapper.id = markerId;
   wrapper.dataset.rstestMarker = 'true';
-  wrapper.innerHTML = readyHtml;
+  if (wrapper.innerHTML !== readyHtml) {
+    wrapper.innerHTML = readyHtml;
+  }
 
   if (document.body) {
-    document.body.appendChild(wrapper);
+    if (wrapper.parentElement !== document.body) {
+      document.body.appendChild(wrapper);
+    }
+
     return;
   }
 
@@ -75,6 +76,26 @@ function ensureReadyMarker(readyHtml: string) {
     },
     { once: true },
   );
+}
+
+function ensureReadyMarker(readyHtml: string) {
+  syncReadyMarker(readyHtml);
+
+  const harnessWindow = window as HarnessWindow;
+  if (harnessWindow.__meteorRstestReadyMarkerObserver) {
+    return;
+  }
+
+  const observer = new MutationObserver(() => {
+    syncReadyMarker(readyHtml);
+  });
+
+  observer.observe(document.documentElement, {
+    childList: true,
+    subtree: true,
+  });
+
+  harnessWindow.__meteorRstestReadyMarkerObserver = observer;
 }
 
 function getCurrentUserDocument() {

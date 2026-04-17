@@ -4,6 +4,16 @@ All notable changes to `meteor-rstest` will be documented in this file.
 
 The format is based on Keep a Changelog, and this project follows Semantic Versioning.
 
+## [Unreleased]
+
+### Changed
+- Full-app runs now rely on the tested app's native `meteor.testModule` entrypoints instead of generating a temporary overlay app.
+- Removed the `--client-bootstrap` and `--server-bootstrap` full-app CLI flags in favor of importing app boot logic and test bootstrap code from those `testModule` entrypoints.
+- Fixture coverage now verifies the real `testModule` behavior by importing the app's client and server entrypoints from the test entry files.
+
+### Fixed
+- The browser ready marker now reattaches itself if an app rewrites `document.body`, so full-app harness boot stays reliable under real app renders.
+
 ## [0.2.1] - 2026-04-17
 
 ### Added

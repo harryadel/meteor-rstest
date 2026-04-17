@@ -24,6 +24,8 @@ Fixtures live under `fixtures/` and are wired through `METEOR_PACKAGE_DIRS` so t
 `meteor-rstest` now ships the browser bridge pieces that an app needs for full-app publication tests:
 
 - `meteor-rstest full-app` boots Meteor in real `meteor test --full-app` mode and runs files in `tests/full-app/**/*.pass.test.js`
-- `meteor-rstest full-app --client-bootstrap <module> --server-bootstrap <module>` can inject test bootstrap modules without forcing the app to hardcode `meteor.testModule`
+- Your app should declare `meteor.testModule` in `package.json`, and those entrypoints should import the real app entrypoints plus any test-only bootstrap code they need
 - `meteor-rstest/full-app/page` exposes page helpers like `bootHarness`, `login`, `subscribe`, `find`, `waitForCount`, and `call`
 - `meteor-rstest/meteor/client-harness` installs the client-side bridge that those helpers talk to
+
+For example, a client test entry can import `client/main.jsx` and then install any extra testing setup, while the server test entry can import `server/main.js` and then register seed/reset methods used by the suite.

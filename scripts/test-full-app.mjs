@@ -41,8 +41,6 @@ const cliArgs = [
   'full-app',
   '--app-root',
   fixture,
-  '--client-bootstrap',
-  'client/main.js',
   '--port',
   '3000',
   '--meteor-bin',
