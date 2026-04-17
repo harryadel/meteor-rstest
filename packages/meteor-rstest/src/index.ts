@@ -1,4 +1,6 @@
 export { defineMeteorRstestConfig } from './config.js';
+export { installMeteorRstestClientHarness } from './meteor/client-harness.js';
+export { resolveFullAppTestFiles, runFullAppSuite } from './full-app/runner.js';
 export type {
   ArtifactPaths,
   MeteorProjectOptions,

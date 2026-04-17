@@ -1,49 +1,28 @@
-import { spawn, spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import { spawn } from 'node:child_process';
 import path from 'node:path';
 
 const root = path.resolve(new URL('..', import.meta.url).pathname);
 const fixture = path.join(root, 'fixtures/meteor-app-full');
+const cliPath = path.join(root, 'packages', 'meteor-rstest', 'dist', 'cli.js');
 const meteorBinary = process.env.METEOR_BIN || path.join(process.env.HOME, '.meteor', 'meteor');
+const settingsPath = path.join('tests', 'settings', 'test.settings.json');
 
-function cleanupFullAppRuns() {
-  spawnSync('pkill', [
-    '-f',
-    `${meteorBinary} test --full-app --once --driver-package communitypackages:rstest`,
-  ], {
-    stdio: 'ignore',
-  });
-}
-
-function runMeteor(expectedCode, extraEnv) {
+function runProcess(command, args, expectedCode, extraEnv) {
   return new Promise((resolve, reject) => {
-    cleanupFullAppRuns();
-
-    const child = spawn(
-      meteorBinary,
-      ['test', '--full-app', '--once', '--driver-package', 'communitypackages:rstest'],
-      {
-        cwd: fixture,
-        env: {
-          ...process.env,
-          PORT: '3000',
-          ROOT_URL: 'http://127.0.0.1:3000/',
-          METEOR_PACKAGE_DIRS: path.join(root, 'atmosphere'),
-          COMMUNITYPACKAGES_RSTEST_REPO_ROOT: root,
-          RSTEST_APP_ROOT: fixture,
-          RSTEST_MODE: 'full-app',
-          RSTEST_FULL_APP: '1',
-          RSTEST_RUN_SERVER: '0',
-          RSTEST_RUN_CLIENT: '1',
-          ...extraEnv,
-        },
-        stdio: 'inherit',
+    const child = spawn(command, args, {
+      cwd: root,
+      env: {
+        ...process.env,
+        PORT: '3000',
+        ROOT_URL: 'http://127.0.0.1:3000/',
+        ...extraEnv,
       },
-    );
+      stdio: 'inherit',
+    });
 
     child.on('error', reject);
     child.on('exit', (code) => {
-      cleanupFullAppRuns();
-
       if (code !== expectedCode) {
         reject(new Error(`Expected exit ${expectedCode} but got ${code}`));
         return;
@@ -54,7 +33,26 @@ function runMeteor(expectedCode, extraEnv) {
   });
 }
 
-await runMeteor(0, {});
-await runMeteor(1, {
+if (!fs.existsSync(cliPath)) {
+  await runProcess('npm', ['run', 'build'], 0, {});
+}
+
+const cliArgs = [
+  cliPath,
+  'full-app',
+  '--app-root',
+  fixture,
+  '--port',
+  '3000',
+  '--settings',
+  settingsPath,
+  '--meteor-bin',
+  meteorBinary,
+  '--wait-timeout-ms',
+  '45000',
+];
+
+await runProcess(process.execPath, cliArgs, 0, {});
+await runProcess(process.execPath, cliArgs, 1, {
   RSTEST_INCLUDE: 'tests/full-app/**/*.fail.test.js',
 });

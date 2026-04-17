@@ -1,8 +1,11 @@
 {
   "name": "meteor-rstest",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Rstest-first helpers for Meteor app, full-app, and package testing",
   "type": "module",
+  "bin": {
+    "meteor-rstest": "./dist/cli.js"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -15,6 +18,14 @@
     "./browser": {
       "types": "./dist/browser/index.d.ts",
       "default": "./dist/browser/index.js"
+    },
+    "./full-app/page": {
+      "types": "./dist/full-app/page.d.ts",
+      "default": "./dist/full-app/page.js"
+    },
+    "./meteor/client-harness": {
+      "types": "./dist/meteor/client-harness.d.ts",
+      "default": "./dist/meteor/client-harness.js"
     },
     "./runtime/manifest": {
       "types": "./dist/runtime/manifest.d.ts",
@@ -39,7 +50,7 @@
   "dependencies": {
     "@rstest/browser": "^0.9.7",
     "@rstest/core": "^0.9.7",
+    "minimatch": "^10.0.3",
     "playwright": "^1.59.1"
   }
 }
-
